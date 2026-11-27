@@ -249,8 +249,7 @@ pub fn document(
         }
     }
 
-    // One layer stack per entry of `icon_images`. Frosted glass is derived from the background,
-    // so the stack renderer gets the fill the compositor draws under it.
+    // One layer stack per entry of `icon_images`; the fill goes in too, for the layer shadows.
     let shape = crate::icon_render::Shape::Squircle;
     let light_layers = collect_stack_layers(icon_path, &parsed, crate::icon_effects::Appearance::Light, shape);
     let (light_fill, _) = resolve_background_fills(&parsed, &gradient_assets, &color_assets, shape);
@@ -357,12 +356,7 @@ fn ios_document(
         if !pre_rendered && appearance != 0 {
             continue;
         }
-        let layers = collect_stack_layers(icon_path, parsed, look, Shape::FullBleed);
-        let stack = render_layer_stack(&layers, 1024, fill)?;
-        let mut pixels = match fill {
-            Some(f) => crate::icon_render::composite_icon(1024, f, &stack, None).unwrap_or(stack),
-            None => stack,
-        };
+        let mut pixels = render_ios_look(icon_path, parsed, look, fill, 1024)?;
         if appearance == 0 {
             default_render = pixels.clone();
         }
@@ -415,6 +409,26 @@ fn ios_document(
         doc.plist.extend(crate::compiler::ios_icon_plist(name, &loose, &[]));
     }
     Ok(doc)
+}
+
+/// An iOS pre-render of `look` at `size`² over `fill`, as premultiplied BGRA.
+fn render_ios_look(
+    icon_path: &Path,
+    parsed: &IconJson,
+    look: crate::icon_effects::Appearance,
+    fill: Option<&crate::icon_render::GradientFill>,
+    size: u32,
+) -> Result<Vec<u8>> {
+    let layers = collect_stack_layers(icon_path, parsed, look, crate::icon_render::Shape::FullBleed);
+    let stack = render_layer_stack(&layers, size, fill)?;
+    let Some(f) = fill else { return Ok(stack) };
+    let mut pixels = crate::icon_render::composite_icon(size, f, &stack, None).unwrap_or(stack);
+    // utm-remote's (Xcode 27.1) Any and Dark looks light their edges, its Tintable look does not;
+    // only frosted samples exist, so stacks without frosted glass stay unlit.
+    if look != crate::icon_effects::Appearance::Tinted && layers.iter().any(|l| l.frost.is_some()) {
+        crate::icon_render::apply_canvas_rim(&mut pixels, size as usize);
+    }
+    Ok(pixels)
 }
 
 /// Write premultiplied BGRA `size`² pixels as a `px`² PNG.
@@ -514,17 +528,12 @@ fn validate_layer_image_refs(bundle: &Path, json: &serde_json::Value) -> Result<
 /// KYA's cup body, lum ≈ 45/255).
 const GLASS_FLOOR: f32 = 45.0 / 255.0;
 
-/// A `layer-color`-shadow glass layer darkens the background by `D·(1 − colour)` per channel
-/// (subtractive, not a multiply; overlaps add), `D` constant (`tools/probe_glass_tint.py`).
-const GLASS_TINT_D: f32 = 63.5 / 255.0;
-
-/// The "raised glass" edge is a blur, not a bevel (monotonic profile, no rim): Apple's σ ≈ 19 px
-/// at 1024 (`tools/probe_glass_relief.py`). 18 because three box passes widen the effective σ.
-const GLASS_BLUR_SIGMA: f32 = 18.0;
-
-/// An untinted frosted layer darkens the background under its whole body by a flat fraction
-/// (≈12.7/255 on scrumdinger), with no vertical ramp.
-const GLASS_RELIEF_STRENGTH: f32 = 0.051;
+/// A frosted body's opacity at depth `t` into its frame (0 top, 1 bottom): within 0.02 of
+/// sentinel (Xcode 26.1) and 0.04 of readinglist's lower glass (26.6).
+fn frost_opacity(value: f32, t: f32) -> f32 {
+    let u = (1.0 - value * t.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    u * u * (3.0 - 2.0 * u)
+}
 
 /// Glass-layer drop shadow at 1024 px, tinted subtractively by `(1 − colour)`; tuned against
 /// Apple's renders (`tools/probe_layer_shadow.py`).
@@ -615,7 +624,10 @@ enum LayerFill {
 
 impl LayerFill {
     fn parse(v: &serde_json::Value) -> Option<Self> {
-        let rgb = |spec: &serde_json::Value| comps_to_rgb(&parse_color_spec(spec.as_str()?)?.1);
+        let rgb = |spec: &serde_json::Value| {
+            let (cspace, comps) = parse_color_spec(spec.as_str()?)?;
+            comps_to_rgb(cspace, &comps)
+        };
         if let Some(solid) = v.get("solid") {
             return rgb(solid).map(Self::Solid);
         }
@@ -649,12 +661,10 @@ impl LayerFill {
 /// A layer in paint order; `scale`, `tx`, `ty` are in 1024-canvas pixels.
 struct StackLayer {
     source: PathBuf,
-    /// Frosted glass (glass + translucency enabled): drawn as a faint
-    /// see-through relief rather than in its own colour.
-    frosted: bool,
-    /// Frosted glass whose group shadow is `layer-color`: its colour survives as a subtractive
-    /// tint; with `none`/`neutral` it is a neutral relief.
-    tinted: bool,
+    /// Frosted glass: the group's translucency value, for `frost_opacity`.
+    frost: Option<f32>,
+    /// Index of its group in `icon.json`: a frosted group is flattened, then faded once.
+    group: usize,
     /// Opaque glass (KYA's coffee cup): keeps its colour, blacks lifted to `GLASS_FLOOR`.
     opaque_glass: bool,
     /// Drop-shadow peak; 0 = none.
@@ -682,10 +692,8 @@ fn collect_stack_layers(
     let base = shape.content_scale();
     use crate::icon_effects::resolve_icon_effects;
     let mut out = Vec::new();
-    for group in &parsed.groups {
+    for (group_index, group) in parsed.groups.iter().enumerate() {
         let eff = resolve_icon_effects(group, appearance);
-        // A glass sibling frosts layers that don't opt out (scrumdinger); group
-        // translucency alone doesn't (openrct2, WiresharkCapture's fin keep colour).
         let glass_context = eff.layers.iter().any(|l| l.glass);
         let (gscale, gtx, gty) = group
             .position
@@ -707,8 +715,6 @@ fn collect_stack_layers(
                 continue;
             }
             let explicit = eff.layers.get(i).map(|l| l.glass).unwrap_or(false);
-            let opted_out =
-                layer.glass == Some(false) && layer.glass_specializations.is_none();
             let (lscale, ltx, lty) = layer
                 .position
                 .as_ref()
@@ -722,10 +728,11 @@ fn collect_stack_layers(
                 .get(i)
                 .map(|l| (l.opacity * eff.opacity, parse_blend(&l.blend_mode)))
                 .unwrap_or((1.0, BlendMode::Normal));
-            let is_glass = explicit || (glass_context && !opted_out);
-            let frosted = is_glass && eff.translucency.enabled;
-            let tinted = frosted
-                && eff.shadow.kind == crate::icon_effects::ShadowKind::LayerColor;
+            // A layer without `glass: false` is glass beside a glass sibling (scrumdinger) or in a
+            // translucent group (sentinel's and utm-remote's unkeyed layers show the backdrop).
+            let is_glass =
+                layer_is_glass(layer, appearance) && (explicit || glass_context || eff.translucency.enabled);
+            let frost = (is_glass && eff.translucency.enabled).then_some(eff.translucency.value);
             let opaque_glass = is_glass && !eff.translucency.enabled;
             use crate::icon_effects::ShadowKind;
             let shadow_strength = if is_glass {
@@ -749,8 +756,8 @@ fn collect_stack_layers(
                 .and_then(LayerFill::parse);
             out.push(StackLayer {
                 source: path,
-                frosted,
-                tinted,
+                frost,
+                group: group_index,
                 opaque_glass,
                 shadow_strength,
                 scale: base * gscale * lscale,
@@ -893,56 +900,6 @@ fn composite_blend(dst: &mut [u8], src: &[u8], mode: BlendMode) {
     dst[3] = (oa * 255.0).round().clamp(0.0, 255.0) as u8;
 }
 
-/// Frosted layer over its backdrop (background plus the layers drawn so far), shaded and blurred.
-fn draw_glass(
-    rgba: &mut [u8],
-    cov: &[u8],
-    tint_sub: &[[f32; 3]],
-    gradient: Option<&crate::icon_render::GradientFill>,
-    pixel_size: u32,
-) {
-    let w = pixel_size as usize;
-    let mut glass_buf = vec![0u8; w * w * 4];
-    for y in 0..w {
-        for x in 0..w {
-            let i = y * w + x;
-            if cov[i] == 0 {
-                continue;
-            }
-            let glass_px = match gradient {
-                Some(g) => {
-                    let bg = g.sample(x as u32, y as u32, pixel_size);
-                    let la = rgba[i * 4 + 3] as f32 / 255.0;
-                    let mut out = [0u8; 4];
-                    for c in 0..3 {
-                        let backdrop = rgba[i * 4 + c] as f32 / 255.0 * la + bg[c] as f32 * (1.0 - la);
-                        let v = match tint_sub.get(i) {
-                            Some(sub) => backdrop - sub[c],
-                            None => backdrop * (1.0 - GLASS_RELIEF_STRENGTH),
-                        };
-                        out[c] = (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-                    }
-                    out[3] = cov[i];
-                    out
-                }
-                // No gradient (raw-layer fallback): keep the neutral relief.
-                None => [0, 0, 0, (cov[i] as f32 * GLASS_RELIEF_STRENGTH).round() as u8],
-            };
-            glass_buf[i * 4..i * 4 + 4].copy_from_slice(&glass_px);
-        }
-    }
-    blur_rgba_premul(&mut glass_buf, w, GLASS_BLUR_SIGMA * pixel_size as f32 / 1024.0);
-    for i in 0..w * w {
-        if glass_buf[i * 4 + 3] == 0 {
-            continue;
-        }
-        let g = [glass_buf[i * 4], glass_buf[i * 4 + 1], glass_buf[i * 4 + 2], glass_buf[i * 4 + 3]];
-        let mut dst = [rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]];
-        composite_blend(&mut dst, &g, BlendMode::Normal);
-        rgba[i * 4..i * 4 + 4].copy_from_slice(&dst);
-    }
-}
-
 /// The bounding box of `rgba`'s non-transparent pixels, `w` wide, as (x0, y0, x1, y1). A gradient
 /// fill spans it, not the raster: utm-remote's rings cover a small part of their 1024 canvas and
 /// still run the full light-to-dark range.
@@ -954,8 +911,20 @@ fn drawn_bounds(rgba: &[u8], w: usize) -> (usize, usize, usize, usize) {
     (x0, y0, x1, y1)
 }
 
-/// Composite `layers` into premultiplied BGRA at `pixel_size`². Frosted layers share one
-/// coverage mask drawn as a tint of `gradient` (see `GLASS_*`), not in their own colour.
+/// Draws the flattened group `buf` over `rgba`, faded over canvas rows `top`..`bottom`; clears `buf`.
+fn fade_group(rgba: &mut [u8], buf: &mut [u8], value: f32, top: f32, bottom: f32, w: usize) {
+    for (i, px) in buf.chunks_exact_mut(4).enumerate().filter(|(_, p)| p[3] > 0) {
+        let t = ((i / w) as f32 + 0.5 - top) / (bottom - top);
+        let a = (px[3] as f32 * frost_opacity(value, t)).round() as u8;
+        let mut dst = [rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]];
+        composite_blend(&mut dst, &[px[0], px[1], px[2], a], BlendMode::Normal);
+        rgba[i * 4..i * 4 + 4].copy_from_slice(&dst);
+        px.copy_from_slice(&[0; 4]);
+    }
+}
+
+/// Composite `layers` into premultiplied BGRA at `pixel_size`². `gradient` is the background the
+/// layer shadows darken.
 fn render_layer_stack(
     layers: &[StackLayer],
     pixel_size: u32,
@@ -971,7 +940,16 @@ fn render_layer_stack(
     // at 50 groups), and decoding + resizing dominates the render.
     let mut raster_cache: std::collections::HashMap<(PathBuf, u32, u32), Vec<u8>> =
         std::collections::HashMap::new();
+    // The frosted group being flattened into `group_buf`: its index, translucency and frame rows.
+    let mut frosted: Option<(usize, f32, f32, f32)> = None;
+    let mut group_buf = vec![0u8; n * 4];
     for layer in layers {
+        if let Some((g, value, top, bottom)) = frosted {
+            if layer.frost.is_none() || layer.group != g {
+                fade_group(&mut rgba, &mut group_buf, value, top, bottom, w);
+                frosted = None;
+            }
+        }
         let k = layer.scale * f;
         let rw = ((layer.native_w as f32 * k).round() as u32).max(1);
         let rh = ((layer.native_h as f32 * k).round() as u32).max(1);
@@ -1007,9 +985,15 @@ fn render_layer_stack(
         let half = pixel_size as f32 / 2.0;
         let ox = (half + layer.tx * f - rw as f32 / 2.0).round() as i64;
         let oy = (half + layer.ty * f - rh as f32 / 2.0).round() as i64;
-        // A frosted layer covers what is below it, so it is drawn when it comes up, not after.
-        let mut glass_cov = if layer.frosted { vec![0u8; n] } else { Vec::new() };
-        let mut glass_sub = if layer.tinted { vec![[0.0f32; 3]; n] } else { Vec::new() };
+        // The fade runs over the layer's unrounded frame, transparent margins and off-canvas rows
+        // included.
+        let frame_h = layer.native_h as f32 * k;
+        let frame_top = half + layer.ty * f - frame_h / 2.0;
+        if let Some(value) = layer.frost {
+            let (_, _, top, bottom) = frosted.get_or_insert((layer.group, value, f32::MAX, f32::MIN));
+            (*top, *bottom) = (top.min(frame_top), bottom.max(frame_top + frame_h));
+        }
+        let target = if layer.frost.is_some() { &mut group_buf } else { &mut rgba };
         for ly in 0..rh {
             let cy = oy + ly;
             if cy < 0 || cy >= w as i64 {
@@ -1034,35 +1018,23 @@ fn render_layer_stack(
                         shadow_dark[ci][c] += layer.shadow_strength * cov * (1.0 - col);
                     }
                 }
-                if layer.frosted {
-                    glass_cov[ci] = sa;
-                    if layer.tinted {
-                        let cov = sa as f32 / 255.0;
-                        for c in 0..3 {
-                            let col = src[si + c] as f32 / 255.0;
-                            glass_sub[ci][c] = cov * GLASS_TINT_D * (1.0 - col);
-                        }
-                    }
-                } else {
-                    let mut dst =
-                        [rgba[ci * 4], rgba[ci * 4 + 1], rgba[ci * 4 + 2], rgba[ci * 4 + 3]];
-                    let s = if layer.opaque_glass {
-                        let lift = |c: u8| {
-                            let c = c as f32 / 255.0;
-                            ((c + GLASS_FLOOR - c * GLASS_FLOOR) * 255.0).round() as u8
-                        };
-                        [lift(src[si]), lift(src[si + 1]), lift(src[si + 2]), sa]
-                    } else {
-                        [src[si], src[si + 1], src[si + 2], sa]
+                let mut dst = [target[ci * 4], target[ci * 4 + 1], target[ci * 4 + 2], target[ci * 4 + 3]];
+                let s = if layer.opaque_glass {
+                    let lift = |c: u8| {
+                        let c = c as f32 / 255.0;
+                        ((c + GLASS_FLOOR - c * GLASS_FLOOR) * 255.0).round() as u8
                     };
-                    composite_blend(&mut dst, &s, layer.blend);
-                    rgba[ci * 4..ci * 4 + 4].copy_from_slice(&dst);
-                }
+                    [lift(src[si]), lift(src[si + 1]), lift(src[si + 2]), sa]
+                } else {
+                    [src[si], src[si + 1], src[si + 2], sa]
+                };
+                composite_blend(&mut dst, &s, layer.blend);
+                target[ci * 4..ci * 4 + 4].copy_from_slice(&dst);
             }
         }
-        if layer.frosted {
-            draw_glass(&mut rgba, &glass_cov, &glass_sub, gradient, pixel_size);
-        }
+    }
+    if let Some((_, value, top, bottom)) = frosted {
+        fade_group(&mut rgba, &mut group_buf, value, top, bottom, w);
     }
     // The drop shadow darkens only background pixels, so the casting layer stays on top.
     if any_shadow {
@@ -1560,17 +1532,18 @@ struct GradientAsset {
     kind: u32,
 }
 
-/// Components as device RGB, alpha dropped. p3 passes through unconverted, exact only for grays.
-fn comps_to_rgb(comps: &[f64]) -> Option<[f64; 3]> {
+/// Components of a `parse_color_spec` colour space as the sRGB the renderer draws, alpha dropped.
+fn comps_to_rgb(cspace: u32, comps: &[f64]) -> Option<[f64; 3]> {
     match comps {
         [g, _a] => Some([*g, *g, *g]),
+        [r, g, b, _a] if cspace == DISPLAY_P3 => Some(crate::color::display_p3_to_srgb([*r, *g, *b])),
         [r, g, b, _a] => Some([*r, *g, *b]),
         _ => None,
     }
 }
 
 fn color_to_rgb(c: &ColorAsset) -> [f64; 3] {
-    comps_to_rgb(&c.components).unwrap_or([0.0, 0.0, 0.0])
+    comps_to_rgb(c.colorspace_id, &c.components).unwrap_or([0.0, 0.0, 0.0])
 }
 
 /// Margin drop-shadow parameters at `pixel_size`. Both shadow kinds are drawn black; dark-mode
@@ -1635,8 +1608,8 @@ fn flat_fill(rgb: [f64; 3], shape: crate::icon_render::Shape) -> crate::icon_ren
 fn solid_fill_color(parsed: &IconJson) -> Option<[f64; 3]> {
     let Some(Fill::Structured(v)) = parsed.fill.as_ref() else { return None };
     let spec = v.get("solid").and_then(|x| x.as_str())?;
-    let (_cspace, comps) = parse_color_spec(spec)?;
-    comps_to_rgb(&comps)
+    let (cspace, comps) = parse_color_spec(spec)?;
+    comps_to_rgb(cspace, &comps)
 }
 
 /// The (light, dark) background fills drawn under the layer stack.
@@ -1711,6 +1684,8 @@ fn fill_is_automatic(fill: Option<&Fill>) -> bool {
     }
 }
 
+const DISPLAY_P3: u32 = 3;
+
 /// A parsed Apple color-spec string like `srgb:0.97288,0.97288,0.97288,1.0`
 /// or `extended-gray:0.84536,1.0`. Returns (colorspace_id, components).
 fn parse_color_spec(spec: &str) -> Option<(u32, Vec<f64>)> {
@@ -1728,7 +1703,7 @@ fn parse_color_spec(spec: &str) -> Option<(u32, Vec<f64>)> {
     let cspace = match name {
         "srgb" => 1,
         "gray" => 2,
-        "display-p3" => 3,
+        "display-p3" => DISPLAY_P3,
         "extended-srgb" => 4,
         "extended-gray" => 6,
         _ => return None,
@@ -2302,17 +2277,184 @@ mod tests {
     }
 
     #[test]
-    fn glass_layer_becomes_desaturated_relief() {
-        let dir = std::env::temp_dir().join(format!("glass_t_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let red = dir.join("red.png");
-        write_solid_png(&red, [255, 0, 0, 255]);
-        let layers = vec![StackLayer { source: red, frosted: true, tinted: false, opaque_glass: false, shadow_strength: 0.0, scale: 1.0, tx: 0.0, ty: 0.0, opacity: 1.0, blend: BlendMode::Normal, native_w: 64, native_h: 64, fill: None }];
-        let out = render_layer_stack(&layers, 64, None).unwrap();
-        let i = (32 * 64 + 32) * 4; // centre, premul-first BGRA
-        let (b, g, r, a) = (out[i], out[i + 1], out[i + 2], out[i + 3]);
-        assert!((5..70).contains(&a), "glass alpha should be low, got {a}");
-        assert_eq!((b, g, r), (0, 0, 0), "colour stripped to premultiplied black");
+    fn display_p3_fills_are_drawn_in_srgb() {
+        let p3 = "display-p3:0.46275,0.94118,0.33333,1.00000";
+        let want = crate::color::display_p3_to_srgb([0.463, 0.941, 0.333]);
+        let close = |got: [f64; 3]| got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-6);
+        assert!(want[0] < 0.2, "the conversion moves red well below the P3 component");
+
+        let parsed = IconJson::parse(&format!(r#"{{"fill": {{"solid": "{p3}"}}, "groups": []}}"#)).unwrap();
+        assert!(close(solid_fill_color(&parsed).unwrap()), "background");
+        let Some(LayerFill::Solid(rgb)) = LayerFill::parse(&serde_json::json!({ "solid": p3 })) else { panic!() };
+        assert!(close(rgb), "layer fill");
+        let Some(LayerFill::Linear { start, .. }) =
+            LayerFill::parse(&serde_json::json!({ "linear-gradient": [p3, "srgb:0,0,0,1"] }))
+        else {
+            panic!()
+        };
+        assert!(close(start), "layer gradient");
+        let (cspace, components) = parse_color_spec(p3).unwrap();
+        assert!(close(color_to_rgb(&ColorAsset { facet_name: String::new(), colorspace_id: cspace, components })),
+            "palette colour of a background gradient");
+
+        let Some(LayerFill::Solid(rgb)) = LayerFill::parse(&serde_json::json!({ "solid": "srgb:0.5,0.25,1,1" })) else {
+            panic!()
+        };
+        assert_eq!(rgb, [0.5, 0.25, 1.0], "sRGB passes through");
+    }
+
+    /// An iOS pre-render at `size`² of a bundle with images on the 1024 canvas: `red.png` covers all
+    /// of it, `box.png` (red) and `green_box.png` the square 256..768.
+    fn render_bundle(name: &str, json: &str, size: u32) -> Vec<u8> {
+        render_bundle_look(name, json, size, crate::icon_effects::Appearance::Light)
+    }
+
+    fn render_bundle_look(name: &str, json: &str, size: u32, look: crate::icon_effects::Appearance) -> Vec<u8> {
+        let dir = std::env::temp_dir().join(format!("{name}_{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Assets")).unwrap();
+        let red = |inside: fn(u32, u32) -> bool| {
+            image::RgbaImage::from_fn(1024, 1024, |x, y| image::Rgba([255, 0, 0, if inside(x, y) { 255 } else { 0 }]))
+        };
+        red(|_, _| true).save(dir.join("Assets/red.png")).unwrap();
+        let inside = |x: u32, y: u32| (256..768).contains(&x) && (256..768).contains(&y);
+        red(inside).save(dir.join("Assets/box.png")).unwrap();
+        image::RgbaImage::from_fn(1024, 1024, |x, y| image::Rgba([0, 255, 0, if inside(x, y) { 255 } else { 0 }]))
+            .save(dir.join("Assets/green_box.png"))
+            .unwrap();
+        let parsed = IconJson::parse(json).unwrap();
+        let (colors, gradients) = fill_assets("X", parsed.fill.as_ref(), &parsed, XcodeVersion::default()).unwrap();
+        let (fill, _) = resolve_background_fills(&parsed, &gradients, &colors, crate::icon_render::Shape::FullBleed);
+        render_ios_look(&dir, &parsed, look, fill.as_ref(), size).unwrap()
+    }
+
+    /// (r, g, b) at (x, y) of a premultiplied BGRA render `size` wide.
+    fn rgb_at(out: &[u8], size: u32, x: u32, y: u32) -> (u8, u8, u8) {
+        let i = ((y * size + x) * 4) as usize;
+        (out[i + 2], out[i + 1], out[i])
+    }
+
+    const BLUE_GRADIENT: &str = r#"{"linear-gradient": ["srgb:0,0,1,1", "srgb:0,0,1,1"]}"#;
+    const BLUE_SOLID: &str = r#"{"solid": "srgb:0,0,1,1"}"#;
+
+    /// A bundle of one group with translucency `value` holding `red.png` (layer keys `layer`),
+    /// over `fill`.
+    fn frosted_red(fill: &str, layer: &str, value: f32, shadow: &str) -> String {
+        format!(
+            r#"{{"fill": {fill},
+                "groups": [{{"layers": [{{"image-name": "red.png", "name": "red"{layer}}}],
+                             "translucency": {{"enabled": true, "value": {value}}},
+                             "shadow": {{"kind": "{shadow}", "opacity": 0.5}}}}]}}"#
+        )
+    }
+
+    /// Red glass over a blue fill, as (r, g, b) at the centre.
+    fn red_over_blue(name: &str, fill: &str, layer: &str, shadow: &str) -> (u8, u8, u8) {
+        rgb_at(&render_bundle(name, &frosted_red(fill, layer, 0.5, shadow), 64), 64, 32, 32)
+    }
+
+    /// The opacity a red layer over blue is drawn at, read from its red channel.
+    fn red_alpha(out: &[u8], size: u32, x: u32, y: u32) -> f32 {
+        rgb_at(out, size, x, y).0 as f32 / 255.0
+    }
+
+    fn smoothstep(u: f32) -> f32 {
+        u * u * (3.0 - 2.0 * u)
+    }
+
+    #[test]
+    fn frosted_layer_keeps_its_colour_over_the_backdrop() {
+        for (fill, what) in [(BLUE_GRADIENT, "gradient"), (BLUE_SOLID, "solid")] {
+            for shadow in ["neutral", "layer-color"] {
+                let (r, g, b) = red_over_blue(&format!("frost_{what}_{shadow}"), fill, r#", "glass": true"#, shadow);
+                assert!(r > 120 && g < 40, "{what}, {shadow}: the layer keeps its red, got {r},{g},{b}");
+                assert!((20..235).contains(&b), "{what}, {shadow}: the blue backdrop shows through, got {r},{g},{b}");
+            }
+        }
+    }
+
+    #[test]
+    fn frosted_body_opacity_is_a_smoothstep_down_its_frame() {
+        for value in [0.2f32, 0.5] {
+            let json = frosted_red(BLUE_GRADIENT, r#", "glass": true"#, value, "none");
+            let out = render_bundle(&format!("curve_{value}"), &json, 64);
+            for y in [4u32, 16, 32, 48, 59] {
+                let want = smoothstep(1.0 - value * (y as f32 + 0.5) / 64.0);
+                let got = red_alpha(&out, 64, 32, y);
+                assert!((got - want).abs() <= 0.02, "value {value}, row {y}: opacity {got}, want {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn frosted_body_fades_over_its_own_frame() {
+        // The layer at half size, moved up a quarter of the canvas, fills the top half.
+        let json = frosted_red(
+            BLUE_GRADIENT,
+            r#", "glass": true, "position": {"scale": 0.5, "translation-in-points": [0, -256]}"#,
+            0.5,
+            "none",
+        );
+        let out = render_bundle("own_frame", &json, 256);
+        let last = red_alpha(&out, 256, 128, 127);
+        assert!((last - smoothstep(0.5)).abs() <= 0.02, "the frame's last row is at the bottom opacity, got {last}");
+        assert_eq!(rgb_at(&out, 256, 128, 130), (0, 0, 255), "nothing below the frame");
+    }
+
+    #[test]
+    fn frosted_group_fades_as_one_layer() {
+        let json = r#"{"fill": {"solid": "srgb:0,0,1,1"},
+            "groups": [{"layers": [{"image-name": "green_box.png", "name": "top", "glass": true},
+                                   {"image-name": "red.png", "name": "under", "glass": true}],
+                        "translucency": {"enabled": true, "value": 0.5}}]}"#;
+        let out = render_bundle("flattened", json, 64);
+        let (r, g, b) = rgb_at(&out, 64, 32, 40);
+        assert!(r <= 2 && g > 120 && b > 20, "the lower layer stays hidden under the upper one, got {r},{g},{b}");
+    }
+
+    #[test]
+    fn frosted_ios_render_lights_its_canvas_edges() {
+        let frosted = frosted_red(BLUE_GRADIENT, r#", "glass": true"#, 0.5, "none");
+        let green = |out: &[u8], x: u32, y: u32| rgb_at(out, 256, x, y).1 as i32;
+        let lit = render_bundle("rim_on", &frosted, 256);
+        let (top, left, right, core) = (green(&lit, 128, 0), green(&lit, 0, 128), green(&lit, 255, 128), green(&lit, 128, 60));
+        assert!(top > core + 40 && left > core + 40, "top {top} and left {left} edges lit over the core {core}");
+        assert!(left > right, "the light comes from the left: left {left}, right {right}");
+        let (top_left, top_right) = (green(&lit, 14, 14), green(&lit, 241, 14));
+        assert!(top_left > top_right + 20, "the corner facing the light is brightest: {top_left} vs {top_right}");
+        let tinted = render_bundle_look("rim_tinted", &frosted, 256, crate::icon_effects::Appearance::Tinted);
+        assert!(green(&tinted, 128, 0) <= green(&tinted, 128, 60) + 2, "the tinted look has no rim");
+        let opaque = frosted.replace(r#""enabled": true"#, r#""enabled": false"#);
+        let flat = render_bundle("rim_off", &opaque, 256);
+        assert!(green(&flat, 128, 0) <= green(&flat, 128, 60) + 2, "a stack without frosted glass has no rim");
+    }
+
+    #[test]
+    fn each_frosted_group_fades_over_its_own_frame() {
+        let half = |ty: i32| {
+            format!(
+                r#"{{"layers": [{{"image-name": "red.png", "name": "r", "glass": true,
+                                 "position": {{"scale": 0.5, "translation-in-points": [0, {ty}]}}}}],
+                    "translucency": {{"enabled": true, "value": 0.5}}}}"#
+            )
+        };
+        let json = format!(r#"{{"fill": {BLUE_GRADIENT}, "groups": [{}, {}]}}"#, half(-256), half(256));
+        let out = render_bundle("two_groups", &json, 256);
+        // Rows clear of the canvas edge light, 12 rows above each group's bottom.
+        for (y, top, what) in [(115u32, 0.0f32, "upper"), (243, 128.0, "lower")] {
+            let want = smoothstep(1.0 - 0.5 * (y as f32 + 0.5 - top) / 128.0);
+            let a = red_alpha(&out, 256, 128, y);
+            assert!((a - want).abs() <= 0.02, "the {what} group fades over its own frame: {a}, want {want}");
+        }
+    }
+
+    #[test]
+    fn unkeyed_layer_in_translucent_group_is_glass() {
+        for (fill, what) in [(BLUE_GRADIENT, "gradient"), (BLUE_SOLID, "solid")] {
+            let (r, g, b) = red_over_blue(&format!("unkeyed_{what}"), fill, "", "neutral");
+            assert!(r > 120 && (20..235).contains(&b), "{what}: translucent like glass, got {r},{g},{b}");
+            let (_, _, b) = red_over_blue(&format!("opted_out_{what}"), fill, r#", "glass": false"#, "neutral");
+            assert_eq!(b, 0, "{what}: glass: false stays opaque");
+        }
     }
 
     #[test]
@@ -2321,7 +2463,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let red = dir.join("red2.png");
         write_solid_png(&red, [255, 0, 0, 255]);
-        let layers = vec![StackLayer { source: red, frosted: false, tinted: false, opaque_glass: false, shadow_strength: 0.0, scale: 1.0, tx: 0.0, ty: 0.0, opacity: 1.0, blend: BlendMode::Normal, native_w: 64, native_h: 64, fill: None }];
+        let layers = vec![StackLayer { source: red, frost: None, group: 0, opaque_glass: false, shadow_strength: 0.0, scale: 1.0, tx: 0.0, ty: 0.0, opacity: 1.0, blend: BlendMode::Normal, native_w: 64, native_h: 64, fill: None }];
         let out = render_layer_stack(&layers, 64, None).unwrap();
         let i = (32 * 64 + 32) * 4; // premul-first BGRA, opaque red
         assert_eq!((out[i], out[i + 1], out[i + 2], out[i + 3]), (0, 0, 255, 255));
@@ -2337,7 +2479,7 @@ mod tests {
         });
         band.save(&white).unwrap();
         let fill = serde_json::json!({"linear-gradient": ["srgb:1,0,0,1", "srgb:0,0,1,1"]});
-        let layers = vec![StackLayer { source: white, frosted: false, tinted: false, opaque_glass: false, shadow_strength: 0.0, scale: 1.0, tx: 0.0, ty: 0.0, opacity: 1.0, blend: BlendMode::Normal, native_w: 1024, native_h: 1024, fill: LayerFill::parse(&fill) }];
+        let layers = vec![StackLayer { source: white, frost: None, group: 0, opaque_glass: false, shadow_strength: 0.0, scale: 1.0, tx: 0.0, ty: 0.0, opacity: 1.0, blend: BlendMode::Normal, native_w: 1024, native_h: 1024, fill: LayerFill::parse(&fill) }];
         let out = render_layer_stack(&layers, 64, None).unwrap();
         let px = |y: usize| {
             let i = (y * 64 + 32) * 4;
@@ -2348,60 +2490,6 @@ mod tests {
     }
 
     #[test]
-    fn tinted_glass_subtracts_and_stacks() {
-        let dir = std::env::temp_dir().join(format!("tint_t_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let blue = dir.join("blue.png");
-        let red = dir.join("red3.png");
-        write_solid_png(&blue, [0, 51, 229, 255]);
-        write_solid_png(&red, [229, 25, 0, 255]);
-        // Constant grey 0.6 gradient so the sampled background is ≈153 anywhere.
-        let grad = crate::icon_render::GradientFill {
-            start_rgb: [0.6, 0.6, 0.6],
-            stop_rgb: [0.6, 0.6, 0.6],
-            start: [0.5, 0.0],
-            stop: [0.5, 1.0],
-            shape: crate::icon_render::Shape::Squircle,
-        };
-        // Full-canvas glass, so the sampled centre is past the edge blur.
-        let mk = |src: &Path, tinted: bool| StackLayer {
-            source: src.to_path_buf(),
-            frosted: true,
-            tinted,
-            opaque_glass: false,
-            shadow_strength: 0.0,
-            scale: 1.0,
-            tx: 0.0,
-            ty: 0.0,
-            opacity: 1.0,
-            blend: BlendMode::Normal,
-            native_w: 1024,
-            native_h: 1024,
-            fill: None,
-        };
-        let i = (128 * 256 + 128) * 4; // centre at 256², premul-first BGRA
-        // One tinted blue layer over grey 153: out = 153 − 63.5·(1−col).
-        // R(col 0) ≈ 89, B(col 0.9) ≈ 147 — darkened, blue ordering preserved.
-        let single = render_layer_stack(&[mk(&blue, true)], 256, Some(&grad)).unwrap();
-        let (b1, g1, r1) = (single[i], single[i + 1], single[i + 2]);
-        assert!(b1 > g1 && g1 > r1, "blue tint ordering B>G>R, got {r1},{g1},{b1}");
-        assert!((80..100).contains(&r1) && (140..155).contains(&b1),
-            "subtractive tint magnitude off: {r1},{g1},{b1}");
-        let stacked =
-            render_layer_stack(&[mk(&blue, true), mk(&red, true)], 256, Some(&grad)).unwrap();
-        assert!(
-            stacked[i] < b1 && stacked[i + 1] < g1 && stacked[i + 2] < r1,
-            "overlap must be darker than either single tint on all channels"
-        );
-        let neutral = render_layer_stack(&[mk(&blue, false)], 256, Some(&grad)).unwrap();
-        let (b, g, r) = (neutral[i], neutral[i + 1], neutral[i + 2]);
-        assert!(
-            b.abs_diff(g) < 6 && g.abs_diff(r) < 6 && g > 130,
-            "untinted glass stays grey, got {r},{g},{b}"
-        );
-    }
-
-    #[test]
     fn layer_keeps_native_aspect() {
         let dir = std::env::temp_dir().join(format!("aspect_t_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -2409,8 +2497,8 @@ mod tests {
         write_solid_png(&red, [255, 0, 0, 255]);
         let layers = vec![StackLayer {
             source: red,
-            frosted: false,
-            tinted: false,
+            frost: None,
+            group: 0,
             opaque_glass: false,
             shadow_strength: 0.0,
             scale: crate::icon_render::Shape::Squircle.content_scale(),

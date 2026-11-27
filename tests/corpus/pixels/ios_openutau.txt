@@ -1,0 +1,13 @@
+Element=85 Part=181 Scale=1 Identifier=19579 image.png	mae=0.0 tile=0.0
+Element=85 Part=181 Scale=1 Identifier=20867 image.png	mae=0.0 tile=0.0
+Element=85 Part=181 Scale=1 Identifier=55516 image.png	mae=0.0 tile=0.0
+Element=85 Part=220 Appearance=1 Dimension2=1 Scale=1 Idiom=1 Identifier=30793 openutau1024x1024_UIAppearanceDark_<id>.png	mae=5.0 tile=27.9
+Element=85 Part=220 Appearance=1 Dimension2=1 Scale=1 Idiom=2 Identifier=30793 openutau1024x1024_UIAppearanceDark_<id>.png	mae=5.0 tile=27.9
+Element=85 Part=220 Appearance=10 Dimension2=1 Scale=1 Idiom=1 Identifier=30793 openutau1024x1024_ISAppearanceTintable_<id>.png	mae=2.8 tile=20.6
+Element=85 Part=220 Appearance=10 Dimension2=1 Scale=1 Idiom=2 Identifier=30793 openutau1024x1024_ISAppearanceTintable_<id>.png	mae=2.8 tile=20.6
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=1 Identifier=30793 openutau1024x1024_UIAppearanceAny_<id>.png	mae=5.5 tile=14.8
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=1 Identifier=6849 DisplayGamut=1 appicon-1024.png	skip actool RGBW
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=1 Identifier=6849 appicon-1024.png	mae=0.1 tile=0.2
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=2 Identifier=30793 openutau1024x1024_UIAppearanceAny_<id>.png	mae=5.5 tile=14.8
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=2 Identifier=6849 DisplayGamut=1 appicon-1024.png	skip actool RGBW
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=2 Identifier=6849 appicon-1024.png	mae=0.1 tile=0.2

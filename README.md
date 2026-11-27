@@ -101,8 +101,8 @@ Known differences from `actool`:
 - The `.icns` made from an `.icon` holds its first layer image, not the rendered icon.
 - JPEGs are stored as they are; `actool` drops their EXIF `YCbCrPositioning` tag.
 - PDFs are stored as they are; `actool` rewrites them.
-- `.icon` pre-renders approximate Liquid Glass, with flat `automatic-gradient` backgrounds and
-  `display-p3` colours drawn as sRGB; iOS 27 draws the icon from the layer stack anyway.
+- `.icon` pre-renders approximate Liquid Glass, with flat `automatic-gradient` backgrounds and no
+  backdrop blur or edge light on frosted layers; iOS 27 draws the icon from the layer stack anyway.
 
 The full list, by part, is in [`docs/README.md`](docs/README.md).
 
@@ -111,7 +111,8 @@ The full list, by part, is in [`docs/README.md`](docs/README.md).
 `tests/corpus/` holds catalogs compiled by Apple's `actool` from open-source projects, picked so
 each covers something the others don't, many with their inputs. `tests/corpus_parity.rs` compiles
 those inputs and diffs the result with Apple's; known differences live in
-`tests/corpus/expectations/`, and a new one fails the test.
+`tests/corpus/expectations/`, and a new one fails the test. Every image is also scored against
+Apple's pixels; a score above its budget in `tests/corpus/pixels/` fails the test.
 
 ```sh
 git lfs pull

@@ -1,0 +1,5 @@
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=44756 VLC128x128_NSAppearanceNameSystem_<id>.png	mae=5.1 tile=11.0
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=44756 VLC256x256_NSAppearanceNameSystem_<id>.png	mae=2.2 tile=8.5
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=44756 VLC512x512_NSAppearanceNameSystem_<id>.png	mae=2.2 tile=8.4
+Element=85 Part=220 Dimension2=7 Scale=1 Identifier=44756 VLC1024x1024_NSAppearanceNameSystem_<id>.png	mae=2.2 tile=8.4
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.0-gamut0	mae=4.7 tile=19.7

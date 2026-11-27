@@ -1,0 +1,1 @@
+Element=85 Part=181 Scale=1 Identifier=37273 image.png	skip actool compression 10

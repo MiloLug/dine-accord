@@ -1,0 +1,56 @@
+Element=85 Part=181 Scale=1 Identifier=18117 DopamineLogo.pdf	mae=0.9 tile=4.0
+Element=85 Part=181 Scale=1 Identifier=2094 Rectangle.png	mae=0.0 tile=0.0
+Element=85 Part=181 Scale=2 Identifier=18117 DopamineLogo.pdf	mae=0.8 tile=4.0
+Element=85 Part=181 Scale=2 Identifier=55290 icon_83.5@2x.png	mae=0.0 tile=0.0
+Element=85 Part=181 Scale=2 Identifier=61030 AppIcon83.5x83.5@2x.png	mae=0.0 tile=0.0
+Element=85 Part=181 Scale=2 Identifier=8682 Dopamine@2x.png	mae=0.0 tile=0.0
+Element=85 Part=181 Scale=3 Identifier=18117 DopamineLogo.pdf	mae=0.8 tile=4.0
+Element=85 Part=181 Scale=3 Identifier=8682 Dopamine@3x.png	mae=0.0 tile=0.0
+Element=9 Part=181 Dimension1=1 Scale=2 Idiom=1 Subtype=1792 ZZZZPackedAsset-2.1.0-gamut0	mae=5.1 tile=31.4
+Element=9 Part=181 Dimension1=1 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=5.4 tile=33.1
+Element=9 Part=181 Dimension1=1 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=5.4 tile=33.1
+Element=9 Part=181 Dimension1=1 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=3.6 tile=11.6
+Element=9 Part=181 Dimension1=1 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=3.6 tile=11.6
+Element=9 Part=181 Dimension1=10 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=3.8 tile=16.0
+Element=9 Part=181 Dimension1=10 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=3.8 tile=16.0
+Element=9 Part=181 Dimension1=11 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=4.3 tile=16.6
+Element=9 Part=181 Dimension1=11 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=4.3 tile=16.6
+Element=9 Part=181 Dimension1=12 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=4.8 tile=27.3
+Element=9 Part=181 Dimension1=12 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=4.8 tile=27.3
+Element=9 Part=181 Dimension1=2 Scale=2 Idiom=1 Subtype=1792 ZZZZPackedAsset-2.1.0-gamut0	mae=4.8 tile=18.9
+Element=9 Part=181 Dimension1=2 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=7.1 tile=29.2
+Element=9 Part=181 Dimension1=2 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=7.1 tile=29.2
+Element=9 Part=181 Dimension1=2 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=3.8 tile=14.2
+Element=9 Part=181 Dimension1=2 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=3.8 tile=14.2
+Element=9 Part=181 Dimension1=3 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=8.4 tile=25.9
+Element=9 Part=181 Dimension1=3 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=8.4 tile=25.9
+Element=9 Part=181 Dimension1=3 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=5.7 tile=44.0
+Element=9 Part=181 Dimension1=3 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=5.7 tile=44.0
+Element=9 Part=181 Dimension1=4 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=9.7 tile=24.7
+Element=9 Part=181 Dimension1=4 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=9.7 tile=24.7
+Element=9 Part=181 Dimension1=4 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=5.7 tile=31.8
+Element=9 Part=181 Dimension1=4 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=5.7 tile=31.8
+Element=9 Part=181 Dimension1=5 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=4.3 tile=16.5
+Element=9 Part=181 Dimension1=5 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=4.3 tile=16.5
+Element=9 Part=181 Dimension1=5 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=6.9 tile=27.3
+Element=9 Part=181 Dimension1=5 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=6.9 tile=27.3
+Element=9 Part=181 Dimension1=6 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=6.3 tile=46.8
+Element=9 Part=181 Dimension1=6 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=6.3 tile=46.8
+Element=9 Part=181 Dimension1=6 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=4.7 tile=18.4
+Element=9 Part=181 Dimension1=6 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=4.7 tile=18.4
+Element=9 Part=181 Dimension1=7 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=6.5 tile=34.4
+Element=9 Part=181 Dimension1=7 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=6.5 tile=34.4
+Element=9 Part=181 Dimension1=7 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=6.2 tile=21.3
+Element=9 Part=181 Dimension1=7 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=6.2 tile=21.3
+Element=9 Part=181 Dimension1=8 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=4.2 tile=13.9
+Element=9 Part=181 Dimension1=8 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=4.2 tile=13.9
+Element=9 Part=181 Dimension1=8 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=12.8 tile=35.2
+Element=9 Part=181 Dimension1=8 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=12.8 tile=35.2
+Element=9 Part=181 Dimension1=9 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=4.9 tile=16.0
+Element=9 Part=181 Dimension1=9 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=4.9 tile=16.0
+Element=9 Part=181 Scale=1 ZZZZPackedAsset-1.0.1-gamut0	mae=0.6 tile=10.2
+Element=9 Part=181 Scale=2 Idiom=1 Subtype=1792 ZZZZPackedAsset-2.1.0-gamut0	mae=5.4 tile=44.0
+Element=9 Part=181 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=5.6 tile=45.4
+Element=9 Part=181 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=5.6 tile=45.4
+Element=9 Part=181 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=3.1 tile=10.1
+Element=9 Part=181 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=3.1 tile=10.1

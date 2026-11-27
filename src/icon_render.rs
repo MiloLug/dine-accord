@@ -203,7 +203,11 @@ pub fn composite_icon(
             (margin + (1.0 - p[1] as f64) * content) as f32,
         )
     };
-    let rgb = |c: [f64; 3]| Color::from_rgba(c[0] as f32, c[1] as f32, c[2] as f32, 1.0).unwrap();
+    // Display P3 colours arrive as extended sRGB.
+    let rgb = |c: [f64; 3]| {
+        let c = c.map(|v| v.clamp(0.0, 1.0) as f32);
+        Color::from_rgba(c[0], c[1], c[2], 1.0).unwrap()
+    };
     let mut paint = Paint::default();
     paint.shader = LinearGradient::new(
         to_px(gradient.start),
@@ -301,6 +305,63 @@ fn apply_icon_lighting(data: &mut [u8], size: usize) {
             for c in 0..3 {
                 let lin = srgb_to_lin(data[i + c] as f64 / 255.0) + dl;
                 data[i + c] = (lin_to_srgb(lin.min(1.0)) * 255.0).round() as u8;
+            }
+        }
+    }
+}
+
+/// The rounded square an iOS pre-render's edge light follows (1024 canvas): corner curves fitted to
+/// utm-remote's (Xcode 27.1) lit corner rows.
+const RIM_CORNER: f64 = 126.0;
+const RIM_CORNER_EXP: f64 = 1.3;
+
+/// Depth inside the rim's rounded square and its outward normal at the nearest edge, for a point
+/// of the 1024 canvas; `None` outside the rounded corners.
+fn rim_edge(x: f64, y: f64) -> Option<(f64, [f64; 2])> {
+    let into = |v: f64| (RIM_CORNER - v).max(0.0).max(v - (1024.0 - RIM_CORNER));
+    let (cx, cy) = (into(x), into(y));
+    let (sx, sy) = (if x < 512.0 { -1.0 } else { 1.0 }, if y < 512.0 { -1.0 } else { 1.0 });
+    if cx > 0.0 && cy > 0.0 {
+        let m = RIM_CORNER_EXP;
+        let (u, v) = (cx / RIM_CORNER, cy / RIM_CORNER);
+        let g = (u.powf(m) + v.powf(m)).powf(1.0 / m);
+        if g >= 1.0 {
+            return None;
+        }
+        let k = g.powf(1.0 - m) / RIM_CORNER;
+        let (gu, gv) = (u.powf(m - 1.0) * k, v.powf(m - 1.0) * k);
+        let len = (gu * gu + gv * gv).sqrt().max(1e-12);
+        return Some(((1.0 - g) / len, [sx * gu / len, sy * gv / len]));
+    }
+    let sides = [(y, [0.0, -1.0]), (x, [-1.0, 0.0]), (1024.0 - y, [0.0, 1.0]), (1024.0 - x, [1.0, 0.0])];
+    sides.into_iter().min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
+/// The lift at depth `d` into the rim's shape whose outward normal has cosine `facing` with the
+/// top-left light. Model: within 30 levels of utm-remote (27.1) and openutau (26.0.1) to 9 px in.
+fn canvas_rim(d: f64, facing: f64) -> f64 {
+    let lit = |f: f64| ((f + 0.5) / 1.5).clamp(0.0, 1.0);
+    let band = if d < 10.0 { 0.22 * (1.0 - 0.075 * d) * (lit(facing) + lit(-facing)) } else { 0.0 };
+    let tail = |f: f64, strength: f64| {
+        let p = f.clamp(0.0, 1.0) * (1.0 - d / 40.0).max(0.0);
+        strength * p / (1.0 + 10.5 * (1.0 - p))
+    };
+    band + tail(facing, 0.55) + tail(-facing, 0.275)
+}
+
+/// Adds `canvas_rim` to an opaque full-bleed rendition (premultiplied BGRA, `size` wide).
+pub fn apply_canvas_rim(data: &mut [u8], size: usize) {
+    let unit = 1024.0 / size as f64;
+    for y in 0..size {
+        for x in 0..size {
+            let i = (y * size + x) * 4;
+            if data[i + 3] < 250 {
+                continue;
+            }
+            let Some((d, n)) = rim_edge((x as f64 + 0.5) * unit, (y as f64 + 0.5) * unit) else { continue };
+            let lift = canvas_rim(d, -(n[0] + n[1]) * std::f64::consts::FRAC_1_SQRT_2);
+            for c in 0..3 {
+                data[i + c] = (data[i + c] as f64 + lift * 255.0).round().min(255.0) as u8;
             }
         }
     }

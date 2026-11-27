@@ -538,8 +538,6 @@ fn icns_gate_matches_apple_on_bundle_stem_vs_app_icon() {
     }
 }
 
-/// Structure only; the pixel-level tint stacking of overlapping `layer-color` glass groups is
-/// unit-tested in `icon_bundle`.
 #[test]
 fn two_overlapping_glass_groups_compile_and_load() {
     let dir = tempdir();

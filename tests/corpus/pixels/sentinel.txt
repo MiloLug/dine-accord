@@ -1,0 +1,6 @@
+Element=85 Part=181 Scale=1 Identifier=39402 image.png	mae=0.0 tile=0.0
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=45507 appicon128x128_NSAppearanceNameSystem_<id>.png	mae=4.8 tile=11.5
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=45507 appicon256x256_NSAppearanceNameSystem_<id>.png	mae=3.0 tile=8.8
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=45507 appicon512x512_NSAppearanceNameSystem_<id>.png	mae=2.7 tile=8.8
+Element=85 Part=220 Dimension2=7 Scale=1 Identifier=45507 appicon1024x1024_NSAppearanceNameSystem_<id>.png	mae=2.7 tile=8.8
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.0-gamut0	mae=4.6 tile=15.5

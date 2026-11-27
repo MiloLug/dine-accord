@@ -1,0 +1,5 @@
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=64473 Tusk128x128_NSAppearanceNameSystem_<id>.png	mae=3.8 tile=10.6
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=64473 Tusk256x256_NSAppearanceNameSystem_<id>.png	mae=1.8 tile=6.2
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=64473 Tusk512x512_NSAppearanceNameSystem_<id>.png	mae=1.8 tile=6.3
+Element=85 Part=220 Dimension2=7 Scale=1 Identifier=64473 Tusk1024x1024_NSAppearanceNameSystem_<id>.png	mae=1.8 tile=6.3
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.0-gamut0	mae=3.6 tile=13.3

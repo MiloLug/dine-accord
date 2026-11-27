@@ -125,15 +125,23 @@ Differs from actool:
 ### Pre-rendered icon look
 
 `icon_render.rs`, `icon_bundle.rs` (layer stack), `svg_raster.rs` · spec
-[icon-rendering.md](icon-rendering.md) · pixel checks only in `icon_bundle.rs` unit tests.
+[icon-rendering.md](icon-rendering.md) · tests: the corpus pixel scores in `tests/corpus/pixels/`
+and `icon_bundle.rs` unit tests.
 
-Rendering uses resvg and tiny-skia. The glass edge blur is three box passes, so its σ is set
-below the measured one.
+Rendering uses resvg and tiny-skia. Shadow blurs are three box passes.
 
 Differs from actool:
 - An `automatic-gradient` background is drawn flat in its colour.
-- `display-p3` colours are drawn with their components taken as sRGB (zettlr's green background
-  comes out (28, 178, 126) where actool's ends at (2, 182, 123)).
+- SVG artwork colours stay sRGB under `color-space-for-untagged-svg-colors: display-p3` (vlc,
+  openutau); no corpus pixel shows the difference, since vlc's layer fills replace them.
+- On iOS the background gradient spans the whole canvas; actool's ends short of it (utm-remote,
+  around x = 900, whose fill comes from `fill-specializations`).
+- Frosted glass over a `solid` fill uses the same fade as over a gradient; the probes measured a
+  colourless relief there ([icon-rendering.md](icon-rendering.md#not-captured-by-the-model)).
+- Frosted layers get no backdrop blur and no light at their own edges, which actool draws
+  ([icon-rendering.md](icon-rendering.md#not-captured-by-the-model)).
+- iOS edge light is drawn only for stacks with frosted glass; the corpus has no glass-free iOS
+  `.icon` to show whether actool lights others.
 
 ## Testing against actool
 
@@ -143,6 +151,11 @@ Differs from actool:
   compares the result with actool's through `car_read::diff`; the differences it may
   show are listed in `tests/corpus/expectations/<sample>.txt`. A new difference fails the test, a
   vanished one prints a hint, and `ACCORD_UPDATE_EXPECTATIONS=1` rewrites the files.
+- The same test scores every image rendition against actool's: both are box-averaged to about
+  128 px, which cancels the ±1 render noise, then scored by the mean premultiplied difference and
+  by the worst tile of an 8×8 grid, against per-image budgets in
+  `tests/corpus/pixels/<sample>.txt`. Budgets are rounded up to 0.1 level; a score more than 0.05
+  over its budget fails, and update mode rewrites them.
 - `tools/compare_car.py A.car B.car --no-pixels` is a structural diff that runs anywhere. Its
   pixel comparison and the `tools/probe_*.py` scripts need macOS, actool and a
   `tools/extract_pixels` helper that is not in the repo. `tools/sweep_atlas_geometry.py` recorded

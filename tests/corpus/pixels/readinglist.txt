@@ -1,0 +1,7 @@
+Element=85 Part=181 Scale=1 Identifier=34020 DisplayGamut=1 image.png	skip actool GA16
+Element=85 Part=181 Scale=1 Identifier=34020 image.png	mae=0.1 tile=0.3
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=6849 AppIcon128x128_NSAppearanceNameSystem_<id>.png	mae=9.2 tile=21.7
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=6849 AppIcon256x256_NSAppearanceNameSystem_<id>.png	mae=6.0 tile=18.2
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=6849 AppIcon512x512_NSAppearanceNameSystem_<id>.png	mae=6.0 tile=18.2
+Element=85 Part=220 Dimension2=7 Scale=1 Identifier=6849 AppIcon1024x1024_NSAppearanceNameSystem_<id>.png	mae=6.0 tile=18.2
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.0-gamut0	mae=8.0 tile=22.2

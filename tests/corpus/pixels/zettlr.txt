@@ -1,0 +1,11 @@
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=45099 DisplayGamut=1 Zettlr128x128_NSAppearanceNameSystem_<id>.png	skip accord missing
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=45099 Zettlr128x128_NSAppearanceNameSystem_<id>.png	mae=5.8 tile=17.2
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=45099 DisplayGamut=1 Zettlr256x256_NSAppearanceNameSystem_<id>.png	skip accord missing
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=45099 Zettlr256x256_NSAppearanceNameSystem_<id>.png	mae=5.8 tile=17.2
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=45099 DisplayGamut=1 Zettlr512x512_NSAppearanceNameSystem_<id>.png	skip accord missing
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=45099 Zettlr512x512_NSAppearanceNameSystem_<id>.png	mae=5.8 tile=17.1
+Element=85 Part=220 Dimension2=7 Scale=1 Identifier=45099 Zettlr1024x1024_NSAppearanceNameSystem_<id>.png	skip actool missing
+Element=85 Part=220 Dimension2=7 Scale=2 Identifier=45099 DisplayGamut=1 Zettlr1024x1024_NSAppearanceNameSystem_<id>.png	skip accord missing
+Element=85 Part=220 Dimension2=7 Scale=2 Identifier=45099 Zettlr1024x1024_NSAppearanceNameSystem_<id>.png	skip accord missing
+Element=9 Part=181 Scale=2 DisplayGamut=1 ZZZZPackedAsset-2.0.0-gamut1	skip accord missing
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.0-gamut0	mae=6.1 tile=19.2

@@ -7,6 +7,7 @@ use half::f16;
 use image::{DynamicImage, ImageDecoder, ImageReader, RgbaImage};
 use moxcms::{ColorProfile, DataColorSpace, ToneCurveEvaluator, ToneReprCurve, Xyzd};
 use std::path::Path;
+use std::sync::OnceLock;
 
 pub struct Source {
     /// The pixels in sRGB.
@@ -144,6 +145,15 @@ impl Shaper {
     }
 }
 
+/// Display P3 components as extended sRGB: a colour outside sRGB leaves 0..1.
+pub fn display_p3_to_srgb(p3: [f64; 3]) -> [f64; 3] {
+    static TO_SRGB: OnceLock<[[f64; 3]; 3]> = OnceLock::new();
+    let m = TO_SRGB.get_or_init(|| ColorProfile::new_display_p3().transform_matrix(&ColorProfile::new_srgb()).v);
+    // Display P3 uses the sRGB curve.
+    let lin = p3.map(|v| srgb_decode(v as f32) as f64);
+    std::array::from_fn(|c| srgb_encode(m[c].iter().zip(lin).map(|(m, l)| m * l).sum::<f64>() as f32) as f64)
+}
+
 fn srgb_decode(v: f32) -> f32 {
     if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
 }
@@ -169,6 +179,17 @@ mod tests {
     fn srgb_profile_needs_no_conversion() {
         assert!(Shaper::new(&ColorProfile::new_srgb()).is_none());
         assert!(Shaper::new(&ColorProfile::new_display_p3()).is_some());
+    }
+
+    #[test]
+    fn display_p3_converts_to_srgb() {
+        // utm-remote's top background stop; actool draws about (46, 243, 46) there.
+        let got = display_p3_to_srgb([0.46275, 0.94118, 0.33333]).map(|v| v * 255.0);
+        for (g, want) in got.iter().zip([45.0, 243.0, 46.0]) {
+            assert!((g - want).abs() <= 1.0, "{got:?}");
+        }
+        let grey = display_p3_to_srgb([0.5, 0.5, 0.5]);
+        assert!(grey.iter().all(|v| (v - 0.5).abs() < 1e-3), "P3 and sRGB share white and curve: {grey:?}");
     }
 
     #[test]

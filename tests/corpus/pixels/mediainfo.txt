@@ -1,0 +1,9 @@
+Element=85 Part=181 Scale=1 Identifier=1097 DisplayGamut=1 image.png	skip actool RGBW
+Element=85 Part=181 Scale=1 Identifier=1097 image.png	mae=0.1 tile=0.2
+Element=85 Part=181 Scale=1 Identifier=7314 DisplayGamut=1 image.png	skip actool RGBW
+Element=85 Part=181 Scale=1 Identifier=7314 image.png	mae=0.1 tile=0.2
+Element=85 Part=220 Dimension2=4 Scale=2 Identifier=45790 mediainfo128x128_NSAppearanceNameSystem_<id>.png	mae=6.1 tile=16.2
+Element=85 Part=220 Dimension2=5 Scale=2 Identifier=45790 mediainfo256x256_NSAppearanceNameSystem_<id>.png	mae=1.3 tile=4.0
+Element=85 Part=220 Dimension2=6 Scale=2 Identifier=45790 mediainfo512x512_NSAppearanceNameSystem_<id>.png	mae=0.9 tile=2.9
+Element=85 Part=220 Dimension2=7 Scale=1 Identifier=45790 mediainfo1024x1024_NSAppearanceNameSystem_<id>.png	mae=0.9 tile=2.9
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.0-gamut0	mae=7.0 tile=27.2

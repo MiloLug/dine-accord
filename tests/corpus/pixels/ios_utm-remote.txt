@@ -1,0 +1,40 @@
+Element=85 Part=181 Scale=1 Identifier=33034 windows.pdf	mae=0.5 tile=2.0
+Element=85 Part=181 Scale=1 Identifier=37391 macos.pdf	mae=0.5 tile=1.9
+Element=85 Part=181 Scale=1 Identifier=55451 linux.pdf	mae=0.6 tile=2.2
+Element=85 Part=181 Scale=2 Identifier=33034 windows.pdf	mae=0.1 tile=0.3
+Element=85 Part=181 Scale=2 Identifier=37391 macos.pdf	mae=0.1 tile=0.3
+Element=85 Part=181 Scale=2 Identifier=55451 linux.pdf	mae=0.2 tile=0.4
+Element=85 Part=181 Scale=3 Identifier=33034 windows.pdf	mae=0.2 tile=0.6
+Element=85 Part=181 Scale=3 Identifier=37391 macos.pdf	mae=0.2 tile=0.6
+Element=85 Part=181 Scale=3 Identifier=55451 linux.pdf	mae=0.2 tile=0.7
+Element=85 Part=220 Appearance=1 Dimension2=1 Scale=1 Idiom=1 Identifier=29341 AppIcon-Remote1024x1024_UIAppearanceDark_<id>.png	mae=6.0 tile=17.9
+Element=85 Part=220 Appearance=1 Dimension2=1 Scale=1 Idiom=2 Identifier=29341 AppIcon-Remote1024x1024_UIAppearanceDark_<id>.png	mae=6.0 tile=17.9
+Element=85 Part=220 Appearance=1 Dimension2=8 Scale=2 Idiom=1 Subtype=1792 Identifier=6849 icon_dark_60pt@3x.png	mae=0.0 tile=0.0
+Element=85 Part=220 Appearance=1 Dimension2=9 Scale=1 Idiom=1 Identifier=6849 Icon_dark.png	mae=0.0 tile=0.0
+Element=85 Part=220 Appearance=1 Dimension2=9 Scale=1 Idiom=2 Identifier=6849 Icon_dark.png	mae=0.0 tile=0.0
+Element=85 Part=220 Appearance=10 Dimension2=1 Scale=1 Idiom=1 Identifier=29341 AppIcon-Remote1024x1024_ISAppearanceTintable_<id>.png	mae=3.0 tile=8.2
+Element=85 Part=220 Appearance=10 Dimension2=1 Scale=1 Idiom=2 Identifier=29341 AppIcon-Remote1024x1024_ISAppearanceTintable_<id>.png	mae=3.0 tile=8.2
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=1 Identifier=29341 AppIcon-Remote1024x1024_UIAppearanceAny_<id>.png	mae=6.9 tile=21.7
+Element=85 Part=220 Dimension2=1 Scale=1 Idiom=2 Identifier=29341 AppIcon-Remote1024x1024_UIAppearanceAny_<id>.png	mae=6.9 tile=21.7
+Element=85 Part=220 Dimension2=8 Scale=2 Idiom=1 Subtype=1792 Identifier=6849 icon_60pt@3x.png	mae=0.0 tile=0.0
+Element=85 Part=220 Dimension2=9 Scale=1 Idiom=1 Identifier=6849 Icon.png	mae=0.0 tile=0.0
+Element=85 Part=220 Dimension2=9 Scale=1 Idiom=2 Identifier=6849 Icon.png	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Dimension1=1 Scale=2 Idiom=1 ZZZZPackedAsset-2.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Dimension1=1 Scale=2 Idiom=2 ZZZZPackedAsset-2.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Dimension1=1 Scale=3 Idiom=1 ZZZZPackedAsset-3.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Dimension1=1 Scale=3 Idiom=2 ZZZZPackedAsset-3.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Scale=2 Idiom=1 ZZZZPackedAsset-2.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Scale=2 Idiom=2 ZZZZPackedAsset-2.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Scale=3 Idiom=1 ZZZZPackedAsset-3.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Appearance=1 Scale=3 Idiom=2 ZZZZPackedAsset-3.0.0-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Dimension1=1 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=5.3 tile=16.7
+Element=9 Part=181 Dimension1=1 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=5.3 tile=16.7
+Element=9 Part=181 Dimension1=1 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=8.6 tile=36.1
+Element=9 Part=181 Dimension1=1 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=8.6 tile=36.1
+Element=9 Part=181 Scale=1 ZZZZPackedAsset-1.0.1-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Scale=2 Idiom=1 ZZZZPackedAsset-2.1.0-gamut0	mae=3.4 tile=13.8
+Element=9 Part=181 Scale=2 Idiom=2 ZZZZPackedAsset-2.1.0-gamut0	mae=3.4 tile=13.8
+Element=9 Part=181 Scale=2 ZZZZPackedAsset-2.0.1-gamut0	mae=0.0 tile=0.0
+Element=9 Part=181 Scale=3 Idiom=1 ZZZZPackedAsset-3.1.0-gamut0	mae=2.7 tile=11.7
+Element=9 Part=181 Scale=3 Idiom=2 ZZZZPackedAsset-3.1.0-gamut0	mae=2.7 tile=11.7
+Element=9 Part=181 Scale=3 ZZZZPackedAsset-3.0.1-gamut0	mae=0.0 tile=0.0
